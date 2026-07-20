@@ -1,0 +1,9 @@
+# Unity files as text (important for merge conflicts)
+*.unity text
+*.prefab text
+*.mat text
+*.meta text
+
+# Force LF for all text files
+* text=auto eol=lf
+
