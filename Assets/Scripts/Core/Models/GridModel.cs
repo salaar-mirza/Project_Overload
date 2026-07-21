@@ -24,5 +24,41 @@ namespace ProjectOverload.Core.Models
         {
             return x >= 0 && x < Width && y >= 0 && y < Height;
         }
+        
+        
+        // Step 3: Populate the grid using the LevelConfig data
+        public void LoadLevel(LevelConfig config)
+        {
+            Initialize(config.Width, config.Height);
+
+            // Loop through all predefined entities and place them on the grid
+            foreach (var entity in config.InitialEntities)
+            {
+                SetCell(entity.Position.x, entity.Position.y, entity.Type);
+            }
+        }
+
+        // Step 4: Safely set a cell type at a specific coordinate
+        public void SetCell(int x, int y, CellType type)
+        {
+            if (IsValidCoordinate(x, y))
+            {
+                _grid[x, y] = type;
+            }
+        }
+
+        // Step 5: Safely read what is currently at a specific coordinate
+        public CellType GetCell(int x, int y)
+        {
+            if (IsValidCoordinate(x, y))
+            {
+                return _grid[x, y];
+            }
+            
+            // If something asks for a position outside the grid, treat it as a Wall so things don't fall off the map
+            return CellType.Wall; 
+        }
+        
+        
     }
 }
