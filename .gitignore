@@ -11,6 +11,10 @@ Mynotes/*.md
 [Mm]emoryCaptures/
 sysinfo.txt
 
+
+UserSettings/
+
+
 # ========== Unity Cache Files ==========
 *.pidb
 *.booproj
