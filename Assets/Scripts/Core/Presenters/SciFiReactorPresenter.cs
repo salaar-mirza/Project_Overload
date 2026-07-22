@@ -42,8 +42,15 @@ namespace ProjectOverload.Core.Presenters
                 case CellType.Empty:
                 case CellType.Goal:
                     Debug.Log($"[SciFiReactorPresenter] Move valid. Moving to {targetPosition}.");
-                    // TODO: Fire an event to tell the View to update the visuals
-                    // TODO: Update the GridModel to reflect the new position
+                    
+                    // Identify what is actually moving
+                    CellType movingCell = _gridModel.GetCell(moveEvent.CurrentPosition.x, moveEvent.CurrentPosition.y);
+                    
+                    // Update the core data state
+                    _gridModel.MoveCell(moveEvent.CurrentPosition, targetPosition);
+                    
+                    // Notify the view layer to update visuals
+                    _eventBus.Publish(new CellMovedEvent(moveEvent.CurrentPosition, targetPosition, movingCell));
                     break;
                 
                 case CellType.BlueCell:

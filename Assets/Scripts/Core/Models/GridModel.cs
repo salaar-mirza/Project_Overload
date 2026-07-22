@@ -1,5 +1,6 @@
 using ProjectOverload.Core.Data;
 using ProjectOverload.Core.Interfaces;
+using UnityEngine;
 
 namespace ProjectOverload.Core.Models
 {
@@ -63,6 +64,16 @@ namespace ProjectOverload.Core.Models
             return CellType.Wall; 
         }
         
+        // Moves a cell from one coordinate to another, leaving the origin empty.
+        public void MoveCell(Vector2Int from, Vector2Int to)
+        {
+            if (IsValidCoordinate(from.x, from.y) && IsValidCoordinate(to.x, to.y))
+            {
+                CellType cellToMove = _grid[from.x, from.y];
+                _grid[to.x, to.y] = cellToMove;
+                _grid[from.x, from.y] = CellType.Empty;
+            }
+        }
         
     }
 }
