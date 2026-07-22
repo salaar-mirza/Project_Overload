@@ -2,6 +2,7 @@ using ProjectOverload.Core.Events;
 using ProjectOverload.Core.Models;
 using ProjectOverload.Core.Services;
 using ProjectOverload.Core.Interfaces;
+using ProjectOverload.Core.Data;
 using UnityEngine;
 
 namespace ProjectOverload.Core.Presenters
@@ -25,10 +26,50 @@ namespace ProjectOverload.Core.Presenters
 
         private void OnTryMove(TryMoveEvent moveEvent)
         {
-            // TODO: Implement grid validation and cell pushing mechanics
-            Debug.Log("[SciFiReactorPresenter] Validating move request against GridModel.");
+            Vector2Int directionVector = GetDirectionVector(moveEvent.MoveDirection);
+            Vector2Int targetPosition = moveEvent.CurrentPosition + directionVector;
+            
+            // 1. Ask the GridModel what is at the target coordinates
+            CellType targetCellType = _gridModel.GetCell(targetPosition.x, targetPosition.y);
+
+            // 2. Evaluate the ruleset based on the cell type
+            switch (targetCellType)
+            {
+                case CellType.Wall:
+                    Debug.Log($"[SciFiReactorPresenter] Move blocked. {targetPosition} is a Wall.");
+                    break;
+                
+                case CellType.Empty:
+                case CellType.Goal:
+                    Debug.Log($"[SciFiReactorPresenter] Move valid. Moving to {targetPosition}.");
+                    // TODO: Fire an event to tell the View to update the visuals
+                    // TODO: Update the GridModel to reflect the new position
+                    break;
+                
+                case CellType.BlueCell:
+                case CellType.RedCell:
+                case CellType.GreenCell:
+                    Debug.Log($"[SciFiReactorPresenter] Encountered {targetCellType} at {targetPosition}. Initiating push sequence.");
+                    // TODO: Implement recursive push logic (checking the next cell over)
+                    break;
+            }
+            
         }
 
+        // Converts a Direction enum into a grid coordinate offset
+        private Vector2Int GetDirectionVector(Direction dir)
+        {
+            switch (dir)
+            {
+                case Direction.Up: return new Vector2Int(0, 1);
+                case Direction.Down: return new Vector2Int(0, -1);
+                case Direction.Left: return new Vector2Int(-1, 0);
+                case Direction.Right: return new Vector2Int(1, 0);
+                default: return Vector2Int.zero;
+            }
+        }
+        
+        
         public void Cleanup()
         {
             if (_eventBus != null)
