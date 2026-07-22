@@ -65,6 +65,13 @@ namespace ProjectOverload.Core.Presenters
                         CellType playerCell = _gridModel.GetCell(moveEvent.CurrentPosition.x, moveEvent.CurrentPosition.y);
                         _gridModel.MoveCell(moveEvent.CurrentPosition, targetPosition);
                         _eventBus.Publish(new CellMovedEvent(moveEvent.CurrentPosition, targetPosition, playerCell));
+                        
+                        // Check for reactions after the move is fully complete
+                        if (playerCell == CellType.BlueCell)
+                        {
+                            CheckForReactions(targetPosition);
+                        }
+                        
                     }
                     else
                     {
@@ -122,6 +129,48 @@ namespace ProjectOverload.Core.Presenters
 
             return false;
         }
+        
+        
+        // Checks if a Red cell is adjacent, and if so, triggers a blast clearing nearby walls.
+        private void CheckForReactions(Vector2Int position)
+        {
+            // The four cardinal directions to check
+            Vector2Int[] adjacentOffsets = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
+            foreach (var offset in adjacentOffsets)
+            {
+                Vector2Int checkPos = position + offset;
+                CellType cellAtPos = _gridModel.GetCell(checkPos.x, checkPos.y);
+
+                if (cellAtPos == CellType.RedCell)
+                {
+                    Debug.Log($"[SciFiReactorPresenter] RedCell detected at {checkPos}. Initiating Blast Sequence!");
+                    DetonateRedCell(checkPos);
+                }
+            }
+        }
+
+        // Clears obstacles around a Red cell and removes the Red cell itself.
+        private void DetonateRedCell(Vector2Int redCellPosition)
+        {
+            Vector2Int[] blastOffsets = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+             
+            foreach (var offset in blastOffsets)
+            {
+                Vector2Int blastPos = redCellPosition + offset;
+                if (_gridModel.GetCell(blastPos.x, blastPos.y) == CellType.Wall) // Assuming Walls act as destructible obstacles for now
+                {
+                    _gridModel.ClearCell(blastPos.x, blastPos.y); // We need to add ClearCell to GridModel
+                    _eventBus.Publish(new CellDestroyedEvent(blastPos));
+                    Debug.Log($"[SciFiReactorPresenter] Obstacle destroyed at {blastPos}.");
+                }
+            }
+             
+            // Finally, destroy the Red Cell itself
+            _gridModel.ClearCell(redCellPosition.x, redCellPosition.y);
+            _eventBus.Publish(new CellDestroyedEvent(redCellPosition));
+        }
+        
         
         
         public void Cleanup()

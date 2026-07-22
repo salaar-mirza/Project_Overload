@@ -74,6 +74,14 @@ namespace ProjectOverload.Core.Models
                 _grid[from.x, from.y] = CellType.Empty;
             }
         }
-        
+
+        public void ClearCell(int x, int y)
+        {
+            if (IsValidCoordinate(x, y))
+            {
+                _grid[x, y] = CellType.Empty;
+            }
+        }
+
     }
 }
