@@ -3,7 +3,11 @@ using ProjectOverload.Core.Interfaces;
 
 namespace ProjectOverload.Core.Models
 {
-    // Inheriting from IService so we can register this in the ServiceLocator later
+    /// <summary>
+    /// Represents the pure data state of the puzzle board.
+    /// Registered as a service to provide grid data to the Presenter and other systems.
+    /// </summary>
+    
     public class GridModel : IService
     {
         private CellType[,] _grid;
@@ -11,7 +15,7 @@ namespace ProjectOverload.Core.Models
         public int Width { get; private set; }
         public int Height { get; private set; }
 
-        // Step 1: Initialize the empty grid based on dimensions
+        // Allocates a new grid based on the provided dimensions.
         public void Initialize(int width, int height)
         {
             Width = width;
@@ -19,14 +23,13 @@ namespace ProjectOverload.Core.Models
             _grid = new CellType[width, height];
         }
 
-        // Step 2: A crucial safety check. We will use this before attempting to move any cell.
+        // Validates if the given coordinates fall within the active grid bounds.
         public bool IsValidCoordinate(int x, int y)
         {
             return x >= 0 && x < Width && y >= 0 && y < Height;
         }
         
-        
-        // Step 3: Populate the grid using the LevelConfig data
+        // Populates the grid using designer-defined data from a LevelConfig.
         public void LoadLevel(LevelConfig config)
         {
             Initialize(config.Width, config.Height);
@@ -38,7 +41,8 @@ namespace ProjectOverload.Core.Models
             }
         }
 
-        // Step 4: Safely set a cell type at a specific coordinate
+        // Updates the cell type at the specified coordinate.
+        // Ignores out-of-bounds requests.
         public void SetCell(int x, int y, CellType type)
         {
             if (IsValidCoordinate(x, y))
@@ -47,7 +51,7 @@ namespace ProjectOverload.Core.Models
             }
         }
 
-        // Step 5: Safely read what is currently at a specific coordinate
+        // Returns the cell type at the specified coordinate.
         public CellType GetCell(int x, int y)
         {
             if (IsValidCoordinate(x, y))
@@ -55,7 +59,7 @@ namespace ProjectOverload.Core.Models
                 return _grid[x, y];
             }
             
-            // If something asks for a position outside the grid, treat it as a Wall so things don't fall off the map
+            // Treat out-of-bounds coordinates as walls to prevent entities from escaping the map.
             return CellType.Wall; 
         }
         
