@@ -14,6 +14,9 @@ namespace ProjectOverload.Core.System
     {
         [Header("Level Configuration")]
         [SerializeField] private LevelConfig _startingLevel;
+        
+        [Header("UI Manager")]
+        [SerializeField] private UnityViews.UI.UIManager _uiManager;
 
         // Core Services
         private EventBus _eventBus;
@@ -27,6 +30,7 @@ namespace ProjectOverload.Core.System
         {
             InitializeServices();
             InitializePresenters();
+            _uiManager.Initialize(_eventBus);
             
             // Register services for global access. While core logic uses constructor injection,
             // other systems (like UI) can use the ServiceLocator for convenience.
@@ -66,7 +70,7 @@ namespace ProjectOverload.Core.System
             // Create instances of core, non-MonoBehaviour services.
             _eventBus = new EventBus();
             _gridModel = new GridModel();
-            _commandManager = new CommandManager();
+            _commandManager = new CommandManager(_eventBus);
         }
 
         private void InitializePresenters()

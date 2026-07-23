@@ -25,6 +25,7 @@ namespace ProjectOverload.Core.Presenters
         {
             _eventBus.Subscribe<TryMoveEvent>(OnTryMove);
             _eventBus.Subscribe<LevelCompleteEvent>(OnLevelComplete);
+            _eventBus.Subscribe<UndoRequestedEvent>(OnUndoRequested); // NEW
         }
 
         private void OnLevelComplete(LevelCompleteEvent evt)
@@ -55,12 +56,19 @@ namespace ProjectOverload.Core.Presenters
             }
         }
         
+        
+        private void OnUndoRequested(UndoRequestedEvent evt)
+        {
+            _commandManager.UndoLastCommand(); 
+        }
+        
         public void Cleanup()
         {
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<TryMoveEvent>(OnTryMove);
                 _eventBus.Unsubscribe<LevelCompleteEvent>(OnLevelComplete);
+                _eventBus.Unsubscribe<UndoRequestedEvent>(OnUndoRequested); 
             }
         }
     }

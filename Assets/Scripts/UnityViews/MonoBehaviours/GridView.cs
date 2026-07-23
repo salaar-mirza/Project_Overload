@@ -56,6 +56,7 @@ namespace ProjectOverload.UnityViews
         private void SubscribeToEvents()
         {
             _eventBus.Subscribe<CellMovedEvent>(OnCellMoved);
+            _eventBus.Subscribe<GridStateRestoredEvent>(OnGridStateRestored); 
             _eventBus.Subscribe<CellDestroyedEvent>(OnCellDestroyed);
         }
 
@@ -73,6 +74,39 @@ namespace ProjectOverload.UnityViews
                     }
                 }
             }
+        }
+        
+        private void OnGridStateRestored(GridStateRestoredEvent evt)
+        {
+            // 1. Destroy all current visual entities using the correct dictionary reference
+            foreach (var kvp in _activeEntities)
+            {
+                if (kvp.Value != null)
+                {
+                    Destroy(kvp.Value);
+                }
+            }
+            
+            // 2. Clear the dictionary so we have a clean slate
+            _activeEntities.Clear();
+
+            // 3. Loop through the entire GridModel and rebuild the visuals
+            for (int x = 0; x < _gridModel.Width; x++)
+            {
+                for (int y = 0; y < _gridModel.Height; y++)
+                {
+                    CellType type = _gridModel.GetCell(x, y);
+
+                    // We don't spawn visuals for Empty spaces or the Goal (since the Goal is part of the floor)
+                    if (type != CellType.Empty && type != CellType.Goal)
+                    {
+                        // Use your existing, properly configured spawn method
+                        SpawnEntity(new Vector2Int(x, y), type);
+                    }
+                }
+            }
+            
+            Debug.Log("[GridView] Visuals wiped and redrawn to match restored state.");
         }
 
         private void SpawnEntity(Vector2Int gridPosition, CellType type)
@@ -162,6 +196,7 @@ namespace ProjectOverload.UnityViews
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<CellMovedEvent>(OnCellMoved);
+                _eventBus.Unsubscribe<GridStateRestoredEvent>(OnGridStateRestored); 
                 _eventBus.Unsubscribe<CellDestroyedEvent>(OnCellDestroyed);
             }
         }

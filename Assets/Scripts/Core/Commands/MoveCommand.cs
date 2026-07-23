@@ -77,15 +77,14 @@ namespace ProjectOverload.Core.Commands
         {
             if (!_executedSuccessfully) return;
 
-            // Loop through the snapshot and restore the pure data state
+            // Restore the pure data state
             foreach (var kvp in _previousState)
             {
                 _gridModel.SetCell(kvp.Key.x, kvp.Key.y, kvp.Value);
-                
-                // Fire an event so the View layer visually snaps the sprites back
-                // We use kvp.Key for both positions to indicate a direct warp, not a slide
-                _eventBus.Publish(new CellMovedEvent(kvp.Key, kvp.Key, kvp.Value)); 
             }
+            
+            // Fire ONE event telling the View to wipe and redraw the board
+            _eventBus.Publish(new GridStateRestoredEvent());
         }
 
         // Helper method: Only records a coordinate if it hasn't been saved yet this turn
