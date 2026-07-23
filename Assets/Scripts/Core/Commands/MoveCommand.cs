@@ -27,13 +27,13 @@ namespace ProjectOverload.Core.Commands
             _direction = direction;
         }
 
-        public void Execute()
+        public bool Execute()
         {
             Vector2Int targetPos = _startPos + _direction;
             CellType targetCell = _gridModel.GetCell(targetPos.x, targetPos.y);
 
             // Blocked by a wall or boundary
-            if (targetCell == CellType.Wall) return;
+            if (targetCell == CellType.Wall) return false;
 
             // 1. Moving into an Empty or Goal space
             if (targetCell == CellType.Empty || targetCell == CellType.Goal)
@@ -46,6 +46,7 @@ namespace ProjectOverload.Core.Commands
                 _eventBus.Publish(new CellMovedEvent(_startPos, targetPos, playerCell));
                 
                 _executedSuccessfully = true;
+                return true; 
             }
             // 2. Hitting a pushable block
             else if (targetCell == CellType.BlueCell || targetCell == CellType.RedCell || targetCell == CellType.GreenCell)
@@ -61,15 +62,15 @@ namespace ProjectOverload.Core.Commands
 
                     _executedSuccessfully = true;
 
-                    // 3. If we pushed a BlueCell, check for the Blast/Knockback synergy
                     if (targetCell == CellType.BlueCell)
                     {
-                        // The BlueCell was at targetPos, and has now been pushed to targetPos + _direction.
                         Vector2Int newBluePos = targetPos + _direction;
                         CheckForReactionsAndKnockback(newBluePos, targetPos); 
                     }
+                    return true;
                 }
             }
+            return false;
         }
 
         public void Undo()

@@ -14,10 +14,11 @@ namespace ProjectOverload.Core.Commands
 
         public void ExecuteCommand(ICommand command)
         {
-            command.Execute();
-            _commandHistory.Push(command);
-            
-            Debug.Log($"[CommandManager] Command executed. Total steps: {TotalSteps}");
+            if (command.Execute())
+            {
+                _commandHistory.Push(command);
+                Debug.Log($"[CommandManager] Command executed. Total steps: {TotalSteps}");
+            }
         }
 
         public void UndoLastCommand()

@@ -2,7 +2,7 @@ namespace ProjectOverload.Core.Interfaces
 {
     public interface ICommand
     {
-        void Execute();
+        bool Execute();
         void Undo();
     }
 }
