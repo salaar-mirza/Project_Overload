@@ -13,7 +13,7 @@ namespace ProjectOverload.Core.Presenters
         private readonly GridModel _gridModel;
         private readonly CommandManager _commandManager;
 
-        // Constructor Injection: The Bootstrapper will pass these in.
+        // Dependencies are provided via constructor injection.
         public SciFiReactorPresenter(EventBus eventBus, GridModel gridModel, CommandManager commandManager)
         {
             _eventBus = eventBus;
@@ -24,16 +24,22 @@ namespace ProjectOverload.Core.Presenters
         public void Initialize()
         {
             _eventBus.Subscribe<TryMoveEvent>(OnTryMove);
+            _eventBus.Subscribe<LevelCompleteEvent>(OnLevelComplete);
         }
 
+        private void OnLevelComplete(LevelCompleteEvent evt)
+        {
+            // TODO: Connect this to a UI Manager to display a victory screen.
+            Debug.Log("🎉 LEVEL COMPLETE! YOU SAVED THE REACTOR! 🎉");
+        }
+        
         private void OnTryMove(TryMoveEvent moveEvent)
         {
             Vector2Int directionVector = GetDirectionVector(moveEvent.MoveDirection);
             
-            // The Presenter no longer calculates rules. It just creates the command.
+            // The Presenter's role is to translate input events into executable commands.
             MoveCommand moveCommand = new MoveCommand(_gridModel, _eventBus, moveEvent.CurrentPosition, directionVector);
             
-            // Pass the command to the manager to execute and store in the Undo stack
             _commandManager.ExecuteCommand(moveCommand);
         }
 
@@ -54,6 +60,7 @@ namespace ProjectOverload.Core.Presenters
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<TryMoveEvent>(OnTryMove);
+                _eventBus.Unsubscribe<LevelCompleteEvent>(OnLevelComplete);
             }
         }
     }

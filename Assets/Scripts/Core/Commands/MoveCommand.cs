@@ -124,6 +124,13 @@ namespace ProjectOverload.Core.Commands
                 _gridModel.MoveCell(currentPos, nextPos);
                 _eventBus.Publish(new CellMovedEvent(currentPos, nextPos, movingCell));
                 
+                // Check for the Win Condition!
+                if (movingCell == CellType.BlueCell && nextCell == CellType.Goal)
+                {
+                    Debug.Log("[MoveCommand] Reactor Core secured! Broadcasting LevelCompleteEvent.");
+                    _eventBus.Publish(new LevelCompleteEvent());
+                }
+                
                 return true;
             }
             return false;
