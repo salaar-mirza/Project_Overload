@@ -151,8 +151,10 @@ namespace ProjectOverload.UnityViews
 
         private Vector3 GridToWorldPosition(Vector2Int gridPos)
         {
-            // Maps grid coordinates to world space, using _cellSize as the unit size.
-            return new Vector3(gridPos.x * _cellSize, gridPos.y * _cellSize, 0);
+            // Calculate a half-cell offset to center the entities inside the grid squares
+            float offset = _cellSize * 0.5f;
+            
+            return new Vector3((gridPos.x * _cellSize) + offset, (gridPos.y * _cellSize) + offset, 0f);
         }
 
         private void OnDestroy()
