@@ -7,13 +7,13 @@ using ProjectOverload.Core.Data;
 namespace ProjectOverload.Core.System
 {
     /// <summary>
-    /// Acts as the Composition Root for the application.
-    /// Responsible for instantiating core services, injecting dependencies, and starting the game loop.
+    /// The application's Composition Root.
+    /// Initializes and wires up all core services, models, and presenters at startup.
     /// </summary>
     public class GameInitializer : MonoBehaviour
     {
         [Header("Level Configuration")]
-        [SerializeField] private LevelConfig _startingLevel; // Drag and drop your ScriptableObject here in the Inspector
+        [SerializeField] private LevelConfig _startingLevel;
 
         // Core Services
         private EventBus _eventBus;
@@ -28,8 +28,8 @@ namespace ProjectOverload.Core.System
             InitializeServices();
             InitializePresenters();
             
-            // Optional: Register with ServiceLocator if other systems (like UI) need global access.
-            // While we use constructor injection for core logic, UI often benefits from the Locator.
+            // Register services for global access. While core logic uses constructor injection,
+            // other systems (like UI) can use the ServiceLocator for convenience.
             ServiceLocator.Register<EventBus>(_eventBus);
             ServiceLocator.Register<GridModel>(_gridModel);
             ServiceLocator.Register<CommandManager>(_commandManager);
@@ -39,7 +39,7 @@ namespace ProjectOverload.Core.System
         {
             if (_startingLevel != null)
             {
-                // Initialize the pure data model with the designer's configuration
+                // Initialize the data model with the designer's level configuration.
                 _gridModel.LoadLevel(_startingLevel);
                 Debug.Log($"[GameInitializer] Level Loaded: {_startingLevel.name}. Grid Size: {_gridModel.Width}x{_gridModel.Height}");
             }
@@ -51,30 +51,27 @@ namespace ProjectOverload.Core.System
 
         private void InitializeServices()
         {
-            // Instantiate the pure C# classes
+            // Create instances of core, non-MonoBehaviour services.
             _eventBus = new EventBus();
             _gridModel = new GridModel();
             _commandManager = new CommandManager();
         }
 
         private void InitializePresenters()
-        {
-            // Constructor Injection: Pass the required services into the Presenter
+        {            
+            // Use constructor injection to provide the presenter with its dependencies.
             _gamePresenter = new SciFiReactorPresenter(_eventBus, _gridModel, _commandManager);
             
-            // Start listening for events
+            // The presenter now subscribes to events.
             _gamePresenter.Initialize();
         }
 
         private void OnDestroy()
         {
-            // Clean up event subscriptions when the scene changes or the game closes
-            if (_gamePresenter != null)
-            {
-                _gamePresenter.Cleanup();
-            }
+            // Unsubscribe from events to prevent memory leaks when the scene unloads.
+            _gamePresenter?.Cleanup();
 
-            // Clear global services
+            // Clear the ServiceLocator to avoid issues on scene reloads.
             ServiceLocator.Clear();
         }
     }
