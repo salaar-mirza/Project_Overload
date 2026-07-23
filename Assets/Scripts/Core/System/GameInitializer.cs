@@ -33,11 +33,23 @@ namespace ProjectOverload.Core.System
             ServiceLocator.Register<EventBus>(_eventBus);
             ServiceLocator.Register<GridModel>(_gridModel);
             ServiceLocator.Register<CommandManager>(_commandManager);
+            
+            // LOAD THE LEVEL IN AWAKE BEFORE ANY OTHER SCRIPTS CALL START()
+            if (_startingLevel != null)
+            {
+                _gridModel.LoadLevel(_startingLevel);
+                Debug.Log($"[GameInitializer] Level Loaded: {_startingLevel.name}. Grid Size: {_gridModel.Width}x{_gridModel.Height}");
+            }
+            else
+            {
+                Debug.LogWarning("[GameInitializer] No LevelConfig assigned! The GridModel is empty.");
+            }
+            
         }
 
         private void Start()
         {
-            if (_startingLevel != null)
+            /*if (_startingLevel != null)
             {
                 // Initialize the data model with the designer's level configuration.
                 _gridModel.LoadLevel(_startingLevel);
@@ -46,7 +58,7 @@ namespace ProjectOverload.Core.System
             else
             {
                 Debug.LogWarning("[GameInitializer] No LevelConfig assigned! The GridModel is empty.");
-            }
+            }*/
         }
 
         private void InitializeServices()
