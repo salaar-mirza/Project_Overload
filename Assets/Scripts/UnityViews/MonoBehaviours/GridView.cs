@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Cinemachine;
 using ProjectOverload.Core.Events;
 using ProjectOverload.Core.Services;
 using ProjectOverload.Core.Data;
@@ -26,6 +27,10 @@ namespace ProjectOverload.UnityViews
         [SerializeField] private GameObject _standardFloorPrefab; 
         [SerializeField] private GameObject _goalFloorPrefab;    
         
+        [Header("Camera Settings")]
+        [SerializeField] private CinemachineCamera _vcam; 
+        [SerializeField] private BoxCollider2D _cameraBounds;
+        
         [Header("Prefabs")]
         [SerializeField] private List<CellPrefabMapping> _prefabMappings;
 
@@ -46,6 +51,7 @@ namespace ProjectOverload.UnityViews
             SubscribeToEvents();
             SpawnFloor();
             SpawnInitialGrid();
+            SetupCameraBounds();
         }
 
         private void InitializeLookup()
@@ -149,6 +155,11 @@ namespace ProjectOverload.UnityViews
                 instance.name = $"{type}_{gridPosition.x}_{gridPosition.y}";
                 
                 _activeEntities[gridPosition] = instance;
+                // Tell the camera to follow the player when it spawns
+                if (type == CellType.Player && _vcam != null)
+                {
+                    _vcam.Follow = instance.transform;
+                }
             }
         }
 
@@ -224,6 +235,33 @@ namespace ProjectOverload.UnityViews
             }
 
             entityTransform.position = targetPosition;
+        }
+        
+        private void SetupCameraBounds()
+        {
+            if (_cameraBounds != null)
+            {
+                // Because your grid builds out from the absolute center (0,0), 
+                // we just place the bounding box at (0,0)
+                _cameraBounds.transform.position = Vector3.zero;
+
+                // Added +2f to width and height so the confiner box is slightly larger than the grid itself
+                float boundsWidth = (_gridModel.Width * _cellSize) + 2f;
+                float boundsHeight = (_gridModel.Height * _cellSize) + 2f;
+
+                _cameraBounds.size = new Vector2(boundsWidth, boundsHeight);
+                
+                
+                if (_vcam != null)
+                {
+                    CinemachineConfiner2D confiner = _vcam.GetComponent<CinemachineConfiner2D>();
+                    if (confiner != null)
+                    {
+                        confiner.InvalidateBoundingShapeCache();
+                    }
+                }
+                
+            }
         }
 
         private Vector3 GridToWorldPosition(Vector2Int gridPos)
