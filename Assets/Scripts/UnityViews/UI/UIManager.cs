@@ -10,6 +10,10 @@ namespace ProjectOverload.UnityViews.UI
         [Header("HUD Elements")]
         [SerializeField] private TextMeshProUGUI _stepCounterText;
         [SerializeField] private GameObject _levelCompletePanel;
+        
+        [Header("Scoring Elements")]
+        [Tooltip("Assign the 3 star GameObjects here in order (Left to Right)")]
+        [SerializeField] private GameObject[] _starIcons;
 
         private EventBus _eventBus;
         private int _currentSteps;
@@ -54,6 +58,34 @@ namespace ProjectOverload.UnityViews.UI
             {
                 _levelCompletePanel.SetActive(true);
             }
+
+            // Calculate the final score
+            int earnedStars = CalculateStars(_currentSteps, evt.StarThresholds);
+            
+            Debug.Log($"[UIManager] Level Complete! Steps: {_currentSteps}. Stars Earned: {earnedStars}");
+
+            // Loop through the array and turn on the correct number of stars
+            if (_starIcons != null)
+            {
+                for (int i = 0; i < _starIcons.Length; i++)
+                {
+                    // If the earnedStars is 2, this sets index 0 and 1 to true, and index 2 to false.
+                    _starIcons[i].SetActive(i < earnedStars);
+                }
+            }            
+        }
+
+        private int CalculateStars(int stepsTaken, int[] thresholds)
+        {
+            // Guard clause just in case the designer forgot to set up the config properly
+            if (thresholds == null || thresholds.Length < 3) return 1; 
+
+            // thresholds[0] = 3 Stars, thresholds[1] = 2 Stars, thresholds[2] = 1 Star
+            if (stepsTaken <= thresholds[0]) return 3;
+            if (stepsTaken <= thresholds[1]) return 2;
+            
+            // If they beat the level but took too many steps, they get 1 star for completion
+            return 1; 
         }
 
         private void UpdateStepCounterDisplay()

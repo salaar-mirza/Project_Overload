@@ -15,6 +15,8 @@ namespace ProjectOverload.Core.Models
         
         public int Width { get; private set; }
         public int Height { get; private set; }
+        
+        public int[] StarThresholds { get; private set; }
 
         // Allocates a new grid based on the provided dimensions.
         public void Initialize(int width, int height)
@@ -34,6 +36,9 @@ namespace ProjectOverload.Core.Models
         public void LoadLevel(LevelConfig config)
         {
             Initialize(config.Width, config.Height);
+            
+            // Cache the thresholds so the Presenter can grab them later
+            StarThresholds = config.StarThresholds;
 
             // Loop through all predefined entities and place them on the grid
             foreach (var entity in config.InitialEntities)

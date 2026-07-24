@@ -127,7 +127,7 @@ namespace ProjectOverload.Core.Commands
                 if (movingCell == CellType.BlueCell && nextCell == CellType.Goal)
                 {
                     Debug.Log("[MoveCommand] Reactor Core secured! Broadcasting LevelCompleteEvent.");
-                    _eventBus.Publish(new LevelCompleteEvent());
+                    _eventBus.Publish(new LevelCompleteEvent(_gridModel.StarThresholds));
                 }
                 
                 return true;
