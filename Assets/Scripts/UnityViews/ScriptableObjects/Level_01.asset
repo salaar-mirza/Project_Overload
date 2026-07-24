@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3cbd232366ed9c94b829ae71d958550b, type: 3}
   m_Name: Level_01
   m_EditorClassIdentifier: Assembly-CSharp::ProjectOverload.Core.Data.LevelConfig
-  Width: 8
-  Height: 3
+  Width: 6
+  Height: 5
   InitialEntities:
-  - Position: {x: 0, y: 0}
+  - Position: {x: 3, y: 2}
     Type: 1
-  - Position: {x: 3, y: 1}
+  - Position: {x: 2, y: 2}
     Type: 3
-  - Position: {x: 1, y: 1}
+  - Position: {x: 1, y: 2}
     Type: 6
-  - Position: {x: 4, y: 1}
+  - Position: {x: 4, y: 2}
     Type: 2
-  StarThresholds: 0a0000000f00000014000000
+  StarThresholds: 06000000080000000a000000

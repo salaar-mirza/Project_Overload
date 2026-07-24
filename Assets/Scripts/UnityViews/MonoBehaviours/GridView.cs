@@ -22,6 +22,10 @@ namespace ProjectOverload.UnityViews
         [SerializeField] private float _cellSize = 1.0f;
         [SerializeField] private float _moveAnimationDuration = 0.15f;
         
+        [Header("Layer 2: Floor Assets")]
+        [SerializeField] private GameObject _standardFloorPrefab; 
+        [SerializeField] private GameObject _goalFloorPrefab;    
+        
         [Header("Prefabs")]
         [SerializeField] private List<CellPrefabMapping> _prefabMappings;
 
@@ -40,6 +44,7 @@ namespace ProjectOverload.UnityViews
 
             InitializeLookup();
             SubscribeToEvents();
+            SpawnFloor();
             SpawnInitialGrid();
         }
 
@@ -60,6 +65,39 @@ namespace ProjectOverload.UnityViews
             _eventBus.Subscribe<CellDestroyedEvent>(OnCellDestroyed);
         }
 
+        private Vector3 GetCenteredWorldPosition(int x, int y, float zIndex = 0f)
+        {
+            // Calculate how far to shift the grid left and down based on its total size
+            float xOffset = (_gridModel.Width - 1) * _cellSize / 2f;
+            float yOffset = (_gridModel.Height - 1) * _cellSize / 2f;
+            
+            return new Vector3((x * _cellSize) - xOffset, (y * _cellSize) - yOffset, zIndex);
+        }
+        
+        
+        private void SpawnFloor()
+        {
+            // Loop through the width and height already stored in your model
+            for (int x = 0; x < _gridModel.Width; x++)
+            {
+                for (int y = 0; y < _gridModel.Height; y++)
+                {
+                    Vector3 spawnPos = GetCenteredWorldPosition(x, y, 1f); // Z = 1 so it sits BEHIND dynamic entities (Z = 0)
+                    GameObject prefabToSpawn = _standardFloorPrefab;
+
+                    // Ask the model if this specific coordinate contains the Goal
+                    if (_gridModel.GetCell(x, y) == CellType.Goal)
+                    {
+                        prefabToSpawn = _goalFloorPrefab;
+                    }
+
+                    // Instantiate the tile and parent it to the GridView for a clean hierarchy
+                    Instantiate(prefabToSpawn, spawnPos, Quaternion.identity, transform);
+                }
+            }
+        }
+        
+        
         private void SpawnInitialGrid()
         {
             // Populates the scene with GameObjects based on the initial GridModel state.
@@ -109,6 +147,9 @@ namespace ProjectOverload.UnityViews
             Debug.Log("[GridView] Visuals wiped and redrawn to match restored state.");
         }
 
+        
+      
+        
         private void SpawnEntity(Vector2Int gridPosition, CellType type)
         {
             if (_prefabLookup.TryGetValue(type, out GameObject prefab))
@@ -188,7 +229,7 @@ namespace ProjectOverload.UnityViews
             // Calculate a half-cell offset to center the entities inside the grid squares
             float offset = _cellSize * 0.5f;
             
-            return new Vector3((gridPos.x * _cellSize) + offset, (gridPos.y * _cellSize) + offset, 0f);
+            return GetCenteredWorldPosition(gridPos.x, gridPos.y, 0f);
         }
 
         private void OnDestroy()
