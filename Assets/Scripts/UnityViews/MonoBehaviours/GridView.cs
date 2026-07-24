@@ -67,7 +67,7 @@ namespace ProjectOverload.UnityViews
 
         private Vector3 GetCenteredWorldPosition(int x, int y, float zIndex = 0f)
         {
-            // Calculate how far to shift the grid left and down based on its total size
+            // Calculates world position to ensure the entire grid is centered at the world origin.
             float xOffset = (_gridModel.Width - 1) * _cellSize / 2f;
             float yOffset = (_gridModel.Height - 1) * _cellSize / 2f;
             
@@ -77,7 +77,6 @@ namespace ProjectOverload.UnityViews
         
         private void SpawnFloor()
         {
-            // Loop through the width and height already stored in your model
             for (int x = 0; x < _gridModel.Width; x++)
             {
                 for (int y = 0; y < _gridModel.Height; y++)
@@ -85,14 +84,21 @@ namespace ProjectOverload.UnityViews
                     Vector3 spawnPos = GetCenteredWorldPosition(x, y, 1f); // Z = 1 so it sits BEHIND dynamic entities (Z = 0)
                     GameObject prefabToSpawn = _standardFloorPrefab;
 
-                    // Ask the model if this specific coordinate contains the Goal
+                    // Use the goal prefab for any tile that is a goal.
                     if (_gridModel.GetCell(x, y) == CellType.Goal)
                     {
                         prefabToSpawn = _goalFloorPrefab;
                     }
 
-                    // Instantiate the tile and parent it to the GridView for a clean hierarchy
-                    Instantiate(prefabToSpawn, spawnPos, Quaternion.identity, transform);
+                    GameObject floorInstance = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity, transform);
+                    
+                    // Set a low sorting order to ensure the floor is always rendered behind entities.
+                    SpriteRenderer sr = floorInstance.GetComponent<SpriteRenderer>();
+                    if (sr != null)
+                    {
+                        sr.sortingOrder = -5;
+                    }
+                    
                 }
             }
         }
@@ -116,33 +122,17 @@ namespace ProjectOverload.UnityViews
         
         private void OnGridStateRestored(GridStateRestoredEvent evt)
         {
-            // 1. Destroy all current visual entities using the correct dictionary reference
-            foreach (var kvp in _activeEntities)
+            // To handle a full state restoration (like from an Undo), the simplest strategy is
+            // to destroy all current visuals and respawn them based on the restored model state.
+            foreach (var entity in _activeEntities.Values)
             {
-                if (kvp.Value != null)
-                {
-                    Destroy(kvp.Value);
-                }
+                Destroy(entity);
             }
-            
-            // 2. Clear the dictionary so we have a clean slate
             _activeEntities.Clear();
 
-            // 3. Loop through the entire GridModel and rebuild the visuals
-            for (int x = 0; x < _gridModel.Width; x++)
-            {
-                for (int y = 0; y < _gridModel.Height; y++)
-                {
-                    CellType type = _gridModel.GetCell(x, y);
-
-                    // We don't spawn visuals for Empty spaces or the Goal (since the Goal is part of the floor)
-                    if (type != CellType.Empty && type != CellType.Goal)
-                    {
-                        // Use your existing, properly configured spawn method
-                        SpawnEntity(new Vector2Int(x, y), type);
-                    }
-                }
-            }
+            // Respawn all entities based on the now-restored GridModel state.
+            // Note: This does not respawn the floor, which is assumed to be static.
+            SpawnInitialGrid();
             
             Debug.Log("[GridView] Visuals wiped and redrawn to match restored state.");
         }
@@ -164,10 +154,9 @@ namespace ProjectOverload.UnityViews
 
         private void OnCellMoved(CellMovedEvent moveEvent)
         {
-            // 1. Get the entity GameObject from its last known grid position.
+            // An entity is moving. Find its GameObject, update its position in our tracking dictionary, and animate it.
             if (_activeEntities.TryGetValue(moveEvent.PreviousPosition, out GameObject entityToMove))
             {
-                // 2. Update the entity's position in the lookup dictionary.
                 _activeEntities.Remove(moveEvent.PreviousPosition);
                 
                 // If a piece is knocked back into the same space during an Undo, handle the overwrite safely
@@ -178,18 +167,31 @@ namespace ProjectOverload.UnityViews
                 
                 _activeEntities[moveEvent.NewPosition] = entityToMove;
 
-                // 3. Rename for easier debugging in the hierarchy.
+                // Rename for easier debugging in the scene hierarchy.
                 entityToMove.name = $"{moveEvent.MovedCellType}_{moveEvent.NewPosition.x}_{moveEvent.NewPosition.y}";
 
-                // 4. Trigger the movement animation.
+                if (moveEvent.MovedCellType == CellType.Player)
+                {
+                    // Rotate the player sprite to face the direction of movement.
+                    Vector2Int direction = moveEvent.NewPosition - moveEvent.PreviousPosition;
+                    float targetAngle = 0f;
+                    
+                    if (direction == Vector2Int.right) targetAngle = -90f;
+                    else if (direction == Vector2Int.left) targetAngle = 90f;
+                    else if (direction == Vector2Int.up) targetAngle = 0f;
+                    else if (direction == Vector2Int.down) targetAngle = 180f; // Can also use -180f
+
+                    // Snap rotation immediately so it faces the right way while moving
+                    entityToMove.transform.rotation = Quaternion.Euler(0, 0, targetAngle);
+                }
+                
                 Vector3 targetWorldPos = GridToWorldPosition(moveEvent.NewPosition);
                 StartCoroutine(AnimateMovement(entityToMove.transform, targetWorldPos, _moveAnimationDuration));
             }
             else
             {
-                Debug.LogWarning($"[GridView] Tried to move entity from {moveEvent.PreviousPosition} to {moveEvent.NewPosition}, but no GameObject was found at the origin.");
-                
-                // This can happen during an Undo where an entity was created/destroyed. Respawn it.
+                // This case can be hit during an Undo operation where an entity was created (e.g., a block
+                // was pushed into existence). The 'move' is actually a creation, so we just spawn it.
                 SpawnEntity(moveEvent.NewPosition, moveEvent.MovedCellType);
             }
         }
@@ -226,9 +228,7 @@ namespace ProjectOverload.UnityViews
 
         private Vector3 GridToWorldPosition(Vector2Int gridPos)
         {
-            // Calculate a half-cell offset to center the entities inside the grid squares
-            float offset = _cellSize * 0.5f;
-            
+            // Wrapper for GetCenteredWorldPosition to ensure entities are placed correctly.
             return GetCenteredWorldPosition(gridPos.x, gridPos.y, 0f);
         }
 
