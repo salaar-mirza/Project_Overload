@@ -128,6 +128,7 @@ namespace ProjectOverload.Core.Commands
                 {
                     Debug.Log("[MoveCommand] Reactor Core secured! Broadcasting LevelCompleteEvent.");
                     _eventBus.Publish(new LevelCompleteEvent(_gridModel.StarThresholds));
+                    ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.LevelComplete);
                 }
                 
                 return true;

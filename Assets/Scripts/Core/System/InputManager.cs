@@ -18,6 +18,8 @@ namespace ProjectOverload.Core.System
         private Vector2 _touchStartPos;
         private float _touchStartTime;
         private bool _isSwiping;
+        
+        private bool _isInputActive = false;
 
         private EventBus _eventBus;
         private GridModel _gridModel;
@@ -27,10 +29,17 @@ namespace ProjectOverload.Core.System
             // Dependencies retrieved via ServiceLocator to keep the composition root clean.
             _eventBus = ServiceLocator.Get<EventBus>();
             _gridModel = ServiceLocator.Get<GridModel>();
+            
+            _eventBus.Subscribe<GameStartedEvent>(evt => _isInputActive = true);
+            
+            _eventBus.Subscribe<GameResetEvent>(evt => _isInputActive = false);
+            _eventBus.Subscribe<LevelCompleteEvent>(evt => _isInputActive = false);
         }
 
         private void Update()
         {
+            // If the game isn't actively playing, completely ignore input
+            if (!_isInputActive) return;
             // Handle mobile touch input and fallback to mouse input for editor testing.
             if (Input.touchCount > 0)
             {

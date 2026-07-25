@@ -55,6 +55,11 @@ namespace ProjectOverload.Core.Commands
         public void ClearHistory()
         {
             _commandHistory.Clear();
+            
+            if (_eventBus != null)
+            {
+                _eventBus.Publish(new StepCountChangedEvent(0));
+            }
         }
     }
 }

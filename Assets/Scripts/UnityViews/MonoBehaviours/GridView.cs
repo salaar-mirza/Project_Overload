@@ -38,7 +38,8 @@ namespace ProjectOverload.UnityViews
         
         // Maps grid coordinates to the instantiated entity GameObjects.
         private readonly Dictionary<Vector2Int, GameObject> _activeEntities = new Dictionary<Vector2Int, GameObject>();
-
+        private readonly List<GameObject> _activeFloorTiles = new List<GameObject>();
+        
         private EventBus _eventBus;
         private GridModel _gridModel;
 
@@ -49,10 +50,22 @@ namespace ProjectOverload.UnityViews
 
             InitializeLookup();
             SubscribeToEvents();
-            SpawnFloor();
-            SpawnInitialGrid();
-            SetupCameraBounds();
+           
         }
+        
+        private void OnDestroy()
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<CellMovedEvent>(OnCellMoved);
+                _eventBus.Unsubscribe<GridStateRestoredEvent>(OnGridStateRestored); 
+                _eventBus.Unsubscribe<CellDestroyedEvent>(OnCellDestroyed);
+                _eventBus.Unsubscribe<GameStartedEvent>(OnGameStarted);
+                _eventBus.Unsubscribe<GameResetEvent>(OnGameReset);
+            }
+        }
+
+        // --- Initialization ---
 
         private void InitializeLookup()
         {
@@ -69,72 +82,31 @@ namespace ProjectOverload.UnityViews
             _eventBus.Subscribe<CellMovedEvent>(OnCellMoved);
             _eventBus.Subscribe<GridStateRestoredEvent>(OnGridStateRestored); 
             _eventBus.Subscribe<CellDestroyedEvent>(OnCellDestroyed);
+            _eventBus.Subscribe<GameStartedEvent>(OnGameStarted);
+            _eventBus.Subscribe<GameResetEvent>(OnGameReset);
         }
+        
+        // --- Event Handlers ---
 
-        private Vector3 GetCenteredWorldPosition(int x, int y, float zIndex = 0f)
+        private void OnGameStarted(GameStartedEvent evt)
         {
-            // Calculates world position to ensure the entire grid is centered at the world origin.
-            float xOffset = (_gridModel.Width - 1) * _cellSize / 2f;
-            float yOffset = (_gridModel.Height - 1) * _cellSize / 2f;
-            
-            return new Vector3((x * _cellSize) - xOffset, (y * _cellSize) - yOffset, zIndex);
+            SpawnFloor();
+            SpawnInitialGrid();
+            SetupCameraBounds();
         }
         
-        
-        private void SpawnFloor()
+        private void OnGameReset(GameResetEvent evt)
         {
-            for (int x = 0; x < _gridModel.Width; x++)
-            {
-                for (int y = 0; y < _gridModel.Height; y++)
-                {
-                    Vector3 spawnPos = GetCenteredWorldPosition(x, y, 1f); // Z = 1 so it sits BEHIND dynamic entities (Z = 0)
-                    GameObject prefabToSpawn = _standardFloorPrefab;
-
-                    // Use the goal prefab for any tile that is a goal.
-                    if (_gridModel.GetCell(x, y) == CellType.Goal)
-                    {
-                        prefabToSpawn = _goalFloorPrefab;
-                    }
-
-                    GameObject floorInstance = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity, transform);
-                    
-                    // Set a low sorting order to ensure the floor is always rendered behind entities.
-                    SpriteRenderer sr = floorInstance.GetComponent<SpriteRenderer>();
-                    if (sr != null)
-                    {
-                        sr.sortingOrder = -5;
-                    }
-                    
-                }
-            }
+            ClearAllEntities();
+            ClearFloor();
         }
         
-        
-        private void SpawnInitialGrid()
-        {
-            // Populates the scene with GameObjects based on the initial GridModel state.
-            for (int x = 0; x < _gridModel.Width; x++)
-            {
-                for (int y = 0; y < _gridModel.Height; y++)
-                {
-                    CellType type = _gridModel.GetCell(x, y);
-                    if (type != CellType.Empty && type != CellType.Goal) // Goals are often just visual floor tiles, not separate entities.
-                    {
-                        SpawnEntity(new Vector2Int(x, y), type);
-                    }
-                }
-            }
-        }
         
         private void OnGridStateRestored(GridStateRestoredEvent evt)
         {
             // To handle a full state restoration (like from an Undo), the simplest strategy is
             // to destroy all current visuals and respawn them based on the restored model state.
-            foreach (var entity in _activeEntities.Values)
-            {
-                Destroy(entity);
-            }
-            _activeEntities.Clear();
+            ClearAllEntities();
 
             // Respawn all entities based on the now-restored GridModel state.
             // Note: This does not respawn the floor, which is assumed to be static.
@@ -143,28 +115,19 @@ namespace ProjectOverload.UnityViews
             Debug.Log("[GridView] Visuals wiped and redrawn to match restored state.");
         }
 
-        
-      
-        
-        private void SpawnEntity(Vector2Int gridPosition, CellType type)
-        {
-            if (_prefabLookup.TryGetValue(type, out GameObject prefab))
-            {
-                Vector3 worldPos = GridToWorldPosition(gridPosition);
-                GameObject instance = Instantiate(prefab, worldPos, Quaternion.identity, this.transform);
-                instance.name = $"{type}_{gridPosition.x}_{gridPosition.y}";
-                
-                _activeEntities[gridPosition] = instance;
-                // Tell the camera to follow the player when it spawns
-                if (type == CellType.Player && _vcam != null)
-                {
-                    _vcam.Follow = instance.transform;
-                }
-            }
-        }
-
         private void OnCellMoved(CellMovedEvent moveEvent)
         {
+            // Trigger the correct SFX based on what entity is moving
+            if (moveEvent.MovedCellType == CellType.Player)
+            {
+                ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.PlayerMove);
+            }
+            else if (moveEvent.MovedCellType == CellType.BlueCell || moveEvent.MovedCellType == CellType.RedCell)
+            {
+                // The user's "push" clip goes here!
+                ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.CellPush);
+            }
+            
             // An entity is moving. Find its GameObject, update its position in our tracking dictionary, and animate it.
             if (_activeEntities.TryGetValue(moveEvent.PreviousPosition, out GameObject entityToMove))
             {
@@ -207,8 +170,92 @@ namespace ProjectOverload.UnityViews
             }
         }
 
+        // --- Spawning & Clearing ---
+
+        private void SpawnFloor()
+        {
+            for (int x = 0; x < _gridModel.Width; x++)
+            {
+                for (int y = 0; y < _gridModel.Height; y++)
+                {
+                    Vector3 spawnPos = GetCenteredWorldPosition(x, y, 1f); // Z = 1 so it sits BEHIND dynamic entities (Z = 0)
+                    GameObject prefabToSpawn = _standardFloorPrefab;
+
+                    // Use the goal prefab for any tile that is a goal.
+                    if (_gridModel.GetCell(x, y) == CellType.Goal)
+                    {
+                        prefabToSpawn = _goalFloorPrefab;
+                    }
+
+                    GameObject floorInstance = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity, transform);
+                    
+                    // Set a low sorting order to ensure the floor is always rendered behind entities.
+                    if (floorInstance.TryGetComponent<SpriteRenderer>(out var sr))
+                    {
+                        sr.sortingOrder = -5;
+                    }
+                    
+                    _activeFloorTiles.Add(floorInstance);
+                }
+            }
+        }
+        
+        private void SpawnInitialGrid()
+        {
+            // Populates the scene with GameObjects based on the initial GridModel state.
+            for (int x = 0; x < _gridModel.Width; x++)
+            {
+                for (int y = 0; y < _gridModel.Height; y++)
+                {
+                    CellType type = _gridModel.GetCell(x, y);
+                    if (type != CellType.Empty && type != CellType.Goal) // Goals are visual floor tiles, not separate entities.
+                    {
+                        SpawnEntity(new Vector2Int(x, y), type);
+                    }
+                }
+            }
+        }
+        
+        private void SpawnEntity(Vector2Int gridPosition, CellType type)
+        {
+            if (_prefabLookup.TryGetValue(type, out GameObject prefab))
+            {
+                Vector3 worldPos = GridToWorldPosition(gridPosition);
+                GameObject instance = Instantiate(prefab, worldPos, Quaternion.identity, this.transform);
+                instance.name = $"{type}_{gridPosition.x}_{gridPosition.y}";
+                
+                _activeEntities[gridPosition] = instance;
+                
+                // Tell the camera to follow the player when it spawns
+                if (type == CellType.Player && _vcam != null)
+                {
+                    _vcam.Follow = instance.transform;
+                }
+            }
+        }
+
+        private void ClearAllEntities()
+        {
+            foreach (var entity in _activeEntities.Values)
+            {
+                Destroy(entity);
+            }
+            _activeEntities.Clear();
+        }
+
+        private void ClearFloor()
+        {
+            foreach (var floor in _activeFloorTiles)
+            {
+                Destroy(floor);
+            }
+            _activeFloorTiles.Clear();
+        }
+
         private void OnCellDestroyed(CellDestroyedEvent destroyEvent)
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.Explosion);
+            
             if (_activeEntities.TryGetValue(destroyEvent.Position, out GameObject entityToDestroy))
             {
                 _activeEntities.Remove(destroyEvent.Position);
@@ -217,6 +264,45 @@ namespace ProjectOverload.UnityViews
                 Destroy(entityToDestroy);
             }
         }
+        
+        // --- Helpers & Camera ---
+
+        private Vector3 GetCenteredWorldPosition(int x, int y, float zIndex = 0f)
+        {
+            // Calculates world position to ensure the entire grid is centered at the world origin.
+            float xOffset = (_gridModel.Width - 1) * _cellSize / 2f;
+            float yOffset = (_gridModel.Height - 1) * _cellSize / 2f;
+            
+            return new Vector3((x * _cellSize) - xOffset, (y * _cellSize) - yOffset, zIndex);
+        }
+
+        private void SetupCameraBounds()
+        {
+            if (_cameraBounds != null)
+            {
+                // Center the bounding box at the world origin, matching the grid.
+                _cameraBounds.transform.position = Vector3.zero;
+
+                // Add a small buffer so the camera can move slightly past the edge of the grid.
+                float boundsWidth = (_gridModel.Width * _cellSize) + 2f;
+                float boundsHeight = (_gridModel.Height * _cellSize) + 2f;
+
+                _cameraBounds.size = new Vector2(boundsWidth, boundsHeight);
+                
+                if (_vcam != null && _vcam.TryGetComponent<CinemachineConfiner2D>(out var confiner))
+                {
+                    confiner.InvalidateBoundingShapeCache();
+                }
+            }
+        }
+
+        private Vector3 GridToWorldPosition(Vector2Int gridPos)
+        {
+            // Wrapper for GetCenteredWorldPosition to ensure entities are placed correctly.
+            return GetCenteredWorldPosition(gridPos.x, gridPos.y, 0f);
+        }
+
+        // --- Coroutines ---
 
         private IEnumerator AnimateMovement(Transform entityTransform, Vector3 targetPosition, float duration)
         {
@@ -235,49 +321,6 @@ namespace ProjectOverload.UnityViews
             }
 
             entityTransform.position = targetPosition;
-        }
-        
-        private void SetupCameraBounds()
-        {
-            if (_cameraBounds != null)
-            {
-                // Because your grid builds out from the absolute center (0,0), 
-                // we just place the bounding box at (0,0)
-                _cameraBounds.transform.position = Vector3.zero;
-
-                // Added +2f to width and height so the confiner box is slightly larger than the grid itself
-                float boundsWidth = (_gridModel.Width * _cellSize) + 2f;
-                float boundsHeight = (_gridModel.Height * _cellSize) + 2f;
-
-                _cameraBounds.size = new Vector2(boundsWidth, boundsHeight);
-                
-                
-                if (_vcam != null)
-                {
-                    CinemachineConfiner2D confiner = _vcam.GetComponent<CinemachineConfiner2D>();
-                    if (confiner != null)
-                    {
-                        confiner.InvalidateBoundingShapeCache();
-                    }
-                }
-                
-            }
-        }
-
-        private Vector3 GridToWorldPosition(Vector2Int gridPos)
-        {
-            // Wrapper for GetCenteredWorldPosition to ensure entities are placed correctly.
-            return GetCenteredWorldPosition(gridPos.x, gridPos.y, 0f);
-        }
-
-        private void OnDestroy()
-        {
-            if (_eventBus != null)
-            {
-                _eventBus.Unsubscribe<CellMovedEvent>(OnCellMoved);
-                _eventBus.Unsubscribe<GridStateRestoredEvent>(OnGridStateRestored); 
-                _eventBus.Unsubscribe<CellDestroyedEvent>(OnCellDestroyed);
-            }
         }
     }
 }
