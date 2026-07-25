@@ -4,6 +4,8 @@ using ProjectOverload.Core.Models;
 using ProjectOverload.Core.Commands;
 using ProjectOverload.Core.Presenters;
 using ProjectOverload.Core.Data; 
+using ProjectOverload.Core.Events; 
+
 namespace ProjectOverload.Core.System
 {
     /// <summary>
@@ -13,7 +15,8 @@ namespace ProjectOverload.Core.System
     public class GameInitializer : MonoBehaviour
     {
         [Header("Level Configuration")]
-        [SerializeField] private LevelConfig _startingLevel;
+        [Tooltip("Place all your LevelConfig assets here in order.")]
+        [SerializeField] private LevelConfig[] _levels;
         
         [Header("UI Manager")]
         [SerializeField] private UnityViews.UI.UIManager _uiManager;
@@ -25,6 +28,8 @@ namespace ProjectOverload.Core.System
 
         // Presenters
         private SciFiReactorPresenter _gamePresenter;
+        
+        private int _currentLevelIndex = 0;
 
         private void Awake()
         {
@@ -32,42 +37,68 @@ namespace ProjectOverload.Core.System
             InitializePresenters();
             _uiManager.Initialize(_eventBus);
             
-            // Register services for global access. While core logic uses constructor injection,
-            // other systems (like UI) can use the ServiceLocator for convenience.
+            // Register core systems for easy access by other parts of the application.
             ServiceLocator.Register<EventBus>(_eventBus);
             ServiceLocator.Register<GridModel>(_gridModel);
             ServiceLocator.Register<CommandManager>(_commandManager);
             
-            // LOAD THE LEVEL IN AWAKE BEFORE ANY OTHER SCRIPTS CALL START()
-            if (_startingLevel != null)
-            {
-                _gridModel.LoadLevel(_startingLevel);
-                Debug.Log($"[GameInitializer] Level Loaded: {_startingLevel.name}. Grid Size: {_gridModel.Width}x{_gridModel.Height}");
-            }
-            else
-            {
-                Debug.LogWarning("[GameInitializer] No LevelConfig assigned! The GridModel is empty.");
-            }
+            // Subscribe to game flow events from the UI.
+            _eventBus.Subscribe<NextLevelRequestedEvent>(OnNextLevelRequested);
+            _eventBus.Subscribe<RestartLevelRequestedEvent>(OnRestartRequested);
+            _eventBus.Subscribe<NewGameRequestedEvent>(OnNewGameRequested);
             
+            // Pre-load the first level's data into the model. Visuals are not spawned yet.
+            LoadLevelAtIndex(0);
+        }
+        
+        private void OnDestroy()
+        {
+            // Unsubscribe from events to prevent memory leaks when the scene is unloaded.
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<NextLevelRequestedEvent>(OnNextLevelRequested);
+                _eventBus.Unsubscribe<RestartLevelRequestedEvent>(OnRestartRequested);
+                _eventBus.Unsubscribe<NewGameRequestedEvent>(OnNewGameRequested);
+            }
+
+            _gamePresenter?.Cleanup();
+            ServiceLocator.Clear();
         }
 
-        private void Start()
+        // --- Event Handlers ---
+
+        private void OnNextLevelRequested(NextLevelRequestedEvent evt)
         {
-            /*if (_startingLevel != null)
+            _currentLevelIndex++;
+
+            if (_currentLevelIndex < _levels.Length)
             {
-                // Initialize the data model with the designer's level configuration.
-                _gridModel.LoadLevel(_startingLevel);
-                Debug.Log($"[GameInitializer] Level Loaded: {_startingLevel.name}. Grid Size: {_gridModel.Width}x{_gridModel.Height}");
+                ResetAndStartLevel();
             }
             else
             {
-                Debug.LogWarning("[GameInitializer] No LevelConfig assigned! The GridModel is empty.");
-            }*/
+                // The player has completed the final level.
+                _eventBus.Publish(new AllLevelsCompletedEvent());
+            }
         }
+        
+        private void OnRestartRequested(RestartLevelRequestedEvent evt)
+        {
+            // Reloads the current level from its initial state.
+            ResetAndStartLevel();
+        }
+
+        private void OnNewGameRequested(NewGameRequestedEvent evt)
+        {
+            // Go back to the first level.
+            _currentLevelIndex = 0;
+            ResetAndStartLevel();
+        }
+
+        // --- Initialization ---
 
         private void InitializeServices()
         {
-            // Create instances of core, non-MonoBehaviour services.
             _eventBus = new EventBus();
             _gridModel = new GridModel();
             _commandManager = new CommandManager(_eventBus);
@@ -75,20 +106,39 @@ namespace ProjectOverload.Core.System
 
         private void InitializePresenters()
         {            
-            // Use constructor injection to provide the presenter with its dependencies.
             _gamePresenter = new SciFiReactorPresenter(_eventBus, _gridModel, _commandManager);
-            
-            // The presenter now subscribes to events.
             _gamePresenter.Initialize();
         }
 
-        private void OnDestroy()
-        {
-            // Unsubscribe from events to prevent memory leaks when the scene unloads.
-            _gamePresenter?.Cleanup();
+        // --- Helper Methods ---
 
-            // Clear the ServiceLocator to avoid issues on scene reloads.
-            ServiceLocator.Clear();
+        private void LoadLevelAtIndex(int index)
+        {
+            if (_levels != null && index >= 0 && index < _levels.Length)
+            {
+                _gridModel.LoadLevel(_levels[index]);
+                Debug.Log($"[GameInitializer] Level data loaded: {_levels[index].name}");
+            }
+            else
+            {
+                Debug.LogError($"[GameInitializer] Failed to load level. Index {index} is out of bounds.");
+            }
+        }
+
+        /// <summary>
+        /// A central method to handle the logic for starting or restarting a level.
+        /// </summary>
+        private void ResetAndStartLevel()
+        {
+            // Resets command history (e.g., step counter).
+            _commandManager.ClearHistory();
+
+            // Loads the clean level data into the model.
+            LoadLevelAtIndex(_currentLevelIndex);
+
+            // Signals the view to destroy old GameObjects and create new ones.
+            _eventBus.Publish(new GameResetEvent());
+            _eventBus.Publish(new GameStartedEvent());
         }
     }
 }

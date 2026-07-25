@@ -38,7 +38,8 @@ namespace ProjectOverload.UnityViews
         
         // Maps grid coordinates to the instantiated entity GameObjects.
         private readonly Dictionary<Vector2Int, GameObject> _activeEntities = new Dictionary<Vector2Int, GameObject>();
-
+        private readonly List<GameObject> _activeFloorTiles = new List<GameObject>();
+        
         private EventBus _eventBus;
         private GridModel _gridModel;
 
@@ -49,9 +50,7 @@ namespace ProjectOverload.UnityViews
 
             InitializeLookup();
             SubscribeToEvents();
-            SpawnFloor();
-            SpawnInitialGrid();
-            SetupCameraBounds();
+           
         }
 
         private void InitializeLookup()
@@ -69,7 +68,34 @@ namespace ProjectOverload.UnityViews
             _eventBus.Subscribe<CellMovedEvent>(OnCellMoved);
             _eventBus.Subscribe<GridStateRestoredEvent>(OnGridStateRestored); 
             _eventBus.Subscribe<CellDestroyedEvent>(OnCellDestroyed);
+            _eventBus.Subscribe<GameStartedEvent>(OnGameStarted);
+            _eventBus.Subscribe<GameResetEvent>(OnGameReset);
         }
+        
+        private void OnGameStarted(GameStartedEvent evt)
+        {
+            SpawnFloor();
+            SpawnInitialGrid();
+            SetupCameraBounds();
+        }
+
+        private void OnGameReset(GameResetEvent evt)
+        {
+            // Wipe the entities
+            foreach (var entity in _activeEntities.Values)
+            {
+                Destroy(entity);
+            }
+            _activeEntities.Clear();
+
+            // Wipe the floor tiles
+            foreach (var floor in _activeFloorTiles)
+            {
+                Destroy(floor);
+            }
+            _activeFloorTiles.Clear();
+        }
+        
 
         private Vector3 GetCenteredWorldPosition(int x, int y, float zIndex = 0f)
         {
@@ -104,6 +130,8 @@ namespace ProjectOverload.UnityViews
                     {
                         sr.sortingOrder = -5;
                     }
+                    
+                    _activeFloorTiles.Add(floorInstance);
                     
                 }
             }
