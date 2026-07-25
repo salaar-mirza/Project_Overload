@@ -20,6 +20,8 @@ namespace ProjectOverload.Core.System
         
         [Header("UI Manager")]
         [SerializeField] private UnityViews.UI.UIManager _uiManager;
+        [Header("Audio Manager")]
+        [SerializeField] private AudioManager _audioManager;
 
         // Core Services
         private EventBus _eventBus;
@@ -41,6 +43,7 @@ namespace ProjectOverload.Core.System
             ServiceLocator.Register<EventBus>(_eventBus);
             ServiceLocator.Register<GridModel>(_gridModel);
             ServiceLocator.Register<CommandManager>(_commandManager);
+            ServiceLocator.Register<AudioManager>(_audioManager);
             
             // Subscribe to game flow events from the UI.
             _eventBus.Subscribe<NextLevelRequestedEvent>(OnNextLevelRequested);
@@ -49,6 +52,9 @@ namespace ProjectOverload.Core.System
             
             // Pre-load the first level's data into the model. Visuals are not spawned yet.
             LoadLevelAtIndex(0);
+            //Audio
+            _audioManager.Initialize();
+            ServiceLocator.Get<AudioManager>().PlayBGM(SoundType.BgmMain);
         }
         
         private void OnDestroy()

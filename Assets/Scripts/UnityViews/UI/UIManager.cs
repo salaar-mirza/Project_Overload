@@ -55,6 +55,8 @@ namespace ProjectOverload.UnityViews.UI
 
         private void OnLevelComplete(LevelCompleteEvent evt)
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.LevelComplete);
+            
             // Use ShowPanel instead of SetActive to utilize the CanvasGroup logic
             ShowPanel(_levelCompletePanel);
 
@@ -121,6 +123,8 @@ namespace ProjectOverload.UnityViews.UI
 
         public void OnPlayClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
+            
             // Hide the menu and show the gameplay HUD
             ShowPanel(_hudPanel);
             
@@ -133,23 +137,25 @@ namespace ProjectOverload.UnityViews.UI
 
         public void OnHowToPlayClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
             ShowPanel(_howToPlayPanel);
         }
 
         public void OnPauseClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
             ShowPanel(_pausePanel);
-            // Optional: Time.timeScale = 0f; if you have physics/animations that need pausing
         }
 
         public void OnResumeClicked()
         {
             ShowPanel(_hudPanel);
-            // Optional: Time.timeScale = 1f; 
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
         }
 
         public void OnMainMenuClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
             ShowPanel(_mainMenuPanel);
             
             if (_eventBus != null)
@@ -160,6 +166,8 @@ namespace ProjectOverload.UnityViews.UI
         
         public void OnNextLevelClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
+            
             if (_eventBus != null)
             {
                 // Switch back to the active gameplay HUD
@@ -173,6 +181,7 @@ namespace ProjectOverload.UnityViews.UI
         
         public void OnRestartLevelClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
             if (_eventBus != null)
             {
                 ShowPanel(_hudPanel);
@@ -183,12 +192,14 @@ namespace ProjectOverload.UnityViews.UI
 
         public void OnExitClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
             Debug.Log("Exiting Game...");
             Application.Quit();
         }
 
         public void OnUndoButtonClicked()
         {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.ButtonClick);
             if (_eventBus != null)
             {
                 _eventBus.Publish(new UndoRequestedEvent());
