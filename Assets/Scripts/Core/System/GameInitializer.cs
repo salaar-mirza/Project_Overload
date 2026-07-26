@@ -144,7 +144,7 @@ namespace ProjectOverload.Core.System
 
             // Signals the view to destroy old GameObjects and create new ones.
             _eventBus.Publish(new GameResetEvent());
-            _eventBus.Publish(new GameStartedEvent());
+            _eventBus.Publish(new GameStartedEvent(_currentLevelIndex + 1));
         }
     }
 }

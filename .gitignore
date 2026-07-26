@@ -113,3 +113,4 @@ Assets/AddressableAssetsData/*/AssetBundles
 
 # Uncomment below if you want to ignore all local builds
 # Builds/
+.utmp/ 

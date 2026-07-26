@@ -10,6 +10,7 @@ namespace ProjectOverload.UnityViews.UI
     {
         [Header("HUD Elements")]
         [SerializeField] private TextMeshProUGUI _stepCounterText;
+        [SerializeField] private TextMeshProUGUI _levelText;
         
         [Header("Scoring Elements")]
         [Tooltip("Assign the 3 star GameObjects here in order (Left to Right)")]
@@ -39,8 +40,17 @@ namespace ProjectOverload.UnityViews.UI
             _eventBus.Subscribe<StepCountChangedEvent>(OnStepCountChanged);
             _eventBus.Subscribe<LevelCompleteEvent>(OnLevelComplete);
             _eventBus.Subscribe<AllLevelsCompletedEvent>(evt => ShowPanel(_gameOverPanel));
+            
+            _eventBus.Subscribe<GameStartedEvent>(OnGameStarted); 
         }
         
+        private void OnGameStarted(GameStartedEvent evt)
+        {
+            if (_levelText != null)
+            {
+                _levelText.text = $"LEVEL {evt.LevelNumber}";
+            }
+        }
         private void OnStepCountChanged(StepCountChangedEvent evt)
         {
             _currentSteps = evt.TotalSteps;
@@ -212,6 +222,7 @@ namespace ProjectOverload.UnityViews.UI
             {
                 _eventBus.Unsubscribe<StepCountChangedEvent>(OnStepCountChanged);
                 _eventBus.Unsubscribe<LevelCompleteEvent>(OnLevelComplete);
+                _eventBus.Unsubscribe<GameStartedEvent>(OnGameStarted);
             }
         }
         

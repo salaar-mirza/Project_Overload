@@ -1,6 +1,14 @@
 namespace ProjectOverload.Core.Events
 {
-    public struct GameStartedEvent { }
+    public struct GameStartedEvent
+    {
+        public int LevelNumber;
+        
+        public GameStartedEvent(int levelNumber)
+        {
+            LevelNumber = levelNumber;
+        }
+    }
     
     public struct GameResetEvent { }
     
