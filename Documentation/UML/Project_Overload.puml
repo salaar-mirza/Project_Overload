@@ -1,0 +1,87 @@
+@startuml ProjectOverload_Architecture
+
+allowmixing
+
+' --- STYLING (90-Degree Orthogonal Lines) ---
+skinparam linetype ortho
+skinparam nodesep 80
+skinparam ranksep 80
+skinparam padding 15
+skinparam componentStyle rectangle
+hide empty members
+hide circle
+
+' Colors
+skinparam class {
+    BackgroundColor White
+    BorderColor #2C3E50
+    ArrowColor #2C3E50
+    HeaderBackgroundColor #ECF0F1
+}
+skinparam queue {
+    BackgroundColor #FDEDEC
+    BorderColor #E74C3C
+    ArrowColor #E74C3C
+}
+
+' --- CENTRAL PROCESSOR / HUB ---
+package "Core System Bus" <<Rectangle>> {
+    queue EventBus <<Message Broker>>
+    class ServiceLocator <<Locator>> #E8F8F5
+}
+
+' --- PERIPHERAL SYSTEMS ---
+package "Boot Sequence" {
+    class GameInitializer <<MonoBehaviour>> #FCF3CF
+}
+
+package "Input Subsystem" {
+    class InputManager <<MonoBehaviour>>
+}
+
+package "Audio Subsystem" {
+    class AudioManager <<Service>>
+}
+
+package "Rendering & UI" {
+    class GridView <<View>>
+    class UIManager <<View>>
+}
+
+package "Logic Processing" {
+    class SciFiReactorPresenter <<Presenter>>
+    class CommandManager <<Service>>
+    class MoveCommand <<Command>>
+}
+
+package "Data Memory" {
+    class GridModel <<Model>>
+    class LevelConfig <<Data>>
+}
+
+' --- STRUCTURAL LINKS ---
+GameInitializer -down-> ServiceLocator : " Registers Services"
+GameInitializer -down-> EventBus : " Instantiates"
+
+SciFiReactorPresenter -right-> CommandManager : " Executes"
+CommandManager *-down- MoveCommand : " Stack (Undo/Redo)"
+MoveCommand -down-> GridModel : " Mutates State"
+GridModel -down-> LevelConfig : " Reads Data"
+
+GridView -left-> GridModel : " Polls State"
+MoveCommand -right-> AudioManager : " Plays SFX"
+GridView -up-> AudioManager : " Plays SFX"
+UIManager -up-> AudioManager : " Plays SFX"
+
+' --- EVENT BUS LINKS (The "Wiring") ---
+InputManager ...> EventBus : " Publishes\n[TryMove]"
+EventBus ...> SciFiReactorPresenter : " Routes to"
+
+MoveCommand ...> EventBus : " Publishes\n[CellMoved, LevelComplete]"
+CommandManager ...> EventBus : " Publishes\n[StepCount]"
+
+EventBus ...> GridView : " Updates\n[CellMoved]"
+EventBus ...> UIManager : " Updates\n[StepCount]"
+EventBus ...> GameInitializer : " Routes\n[UI Navigation]"
+
+@enduml
