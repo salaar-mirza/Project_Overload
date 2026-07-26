@@ -8,19 +8,17 @@ namespace ProjectOverload.Core.Commands
 {
     public class CommandManager : IService
     {
-        // The stack acts as our deterministic history line (LIFO: Last In, First Out)
+        // The history of executed commands for the Undo stack.
         private readonly Stack<ICommand> _commandHistory = new Stack<ICommand>();
         
-        // Declare the dependency
         private readonly EventBus _eventBus;
         
-        //Inject it via the constructor
         public CommandManager(EventBus eventBus)
         {
             _eventBus = eventBus;
         }
         
-        // This easily tracks the Par Steps for your Star Rating system
+        // Tracks total moves made, used for star ratings.
         public int TotalSteps => _commandHistory.Count;
 
         public void ExecuteCommand(ICommand command)
@@ -51,7 +49,7 @@ namespace ProjectOverload.Core.Commands
             }
         }
 
-        // Useful for when a level is restarted or a new level is loaded
+        // Clears the command history, called on level restart or load.
         public void ClearHistory()
         {
             _commandHistory.Clear();

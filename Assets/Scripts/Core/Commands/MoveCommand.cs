@@ -16,8 +16,9 @@ namespace ProjectOverload.Core.Commands
         private readonly Vector2Int _startPos;
         private readonly Vector2Int _direction;
 
+        // Stores the original state of any cells that are modified, for the Undo operation.
         private readonly Dictionary<Vector2Int, CellType> _previousState = new Dictionary<Vector2Int, CellType>();
-        private bool _executedSuccessfully = false;
+        private bool _wasSuccessfullyExecuted = false; // Prevents Undo from running on a command that failed to execute.
 
         public MoveCommand(GridModel gridModel, EventBus eventBus, Vector2Int startPos, Vector2Int direction)
         {
@@ -32,10 +33,10 @@ namespace ProjectOverload.Core.Commands
             Vector2Int targetPos = _startPos + _direction;
             CellType targetCell = _gridModel.GetCell(targetPos.x, targetPos.y);
 
-            // Blocked by a wall or boundary
+            // Move is blocked by a wall.
             if (targetCell == CellType.Wall) return false;
 
-            // 1. Moving into an Empty or Goal space
+            // Case 1: Moving into an empty or goal space.
             if (targetCell == CellType.Empty || targetCell == CellType.Goal)
             {
                 SaveState(_startPos);
@@ -45,10 +46,10 @@ namespace ProjectOverload.Core.Commands
                 _gridModel.MoveCell(_startPos, targetPos);
                 _eventBus.Publish(new CellMovedEvent(_startPos, targetPos, playerCell));
                 
-                _executedSuccessfully = true;
+                _wasSuccessfullyExecuted = true;
                 return true; 
             }
-            // 2. Hitting a pushable block
+            // Case 2: Attempting to push a block.
             else if (targetCell == CellType.BlueCell || targetCell == CellType.RedCell || targetCell == CellType.GreenCell)
             {
                 if (TryPush(targetPos, _direction))
@@ -60,7 +61,7 @@ namespace ProjectOverload.Core.Commands
                     _gridModel.MoveCell(_startPos, targetPos);
                     _eventBus.Publish(new CellMovedEvent(_startPos, targetPos, playerCell));
 
-                    _executedSuccessfully = true;
+                    _wasSuccessfullyExecuted = true;
 
                     if (targetCell == CellType.BlueCell)
                     {
@@ -75,19 +76,19 @@ namespace ProjectOverload.Core.Commands
 
         public void Undo()
         {
-            if (!_executedSuccessfully) return;
+            if (!_wasSuccessfullyExecuted) return;
 
-            // Restore the pure data state
+            // Restore the grid to its state before the command was executed.
             foreach (var kvp in _previousState)
             {
                 _gridModel.SetCell(kvp.Key.x, kvp.Key.y, kvp.Value);
             }
             
-            // Fire ONE event telling the View to wipe and redraw the board
+            // A full redraw is simpler than reversing animations for complex chain reactions.
             _eventBus.Publish(new GridStateRestoredEvent());
         }
 
-        // Helper method: Only records a coordinate if it hasn't been saved yet this turn
+        // Records a cell's state if it hasn't been saved yet during this command.
         private void SaveState(Vector2Int pos)
         {
             if (!_previousState.ContainsKey(pos))
@@ -96,7 +97,7 @@ namespace ProjectOverload.Core.Commands
             }
         }
 
-        // The recursive push logic, now with SaveState() hooks
+        // Recursively attempts to push a line of blocks.
         private bool TryPush(Vector2Int currentPos, Vector2Int dir)
         {
             Vector2Int nextPos = currentPos + dir;
@@ -123,8 +124,8 @@ namespace ProjectOverload.Core.Commands
                 _gridModel.MoveCell(currentPos, nextPos);
                 _eventBus.Publish(new CellMovedEvent(currentPos, nextPos, movingCell));
                 
-                // Check for the Win Condition!
-                if (movingCell == CellType.BlueCell && nextCell == CellType.Goal)
+                // Check for win condition.
+                if (movingCell == CellType.BlueCell &&  _gridModel.GoalPositions.Contains(nextPos))
                 {
                     Debug.Log("[MoveCommand] Reactor Core secured! Broadcasting LevelCompleteEvent.");
                     _eventBus.Publish(new LevelCompleteEvent(_gridModel.StarThresholds));
@@ -136,7 +137,7 @@ namespace ProjectOverload.Core.Commands
             return false;
         }
 
-        // Evaluates RedCell blasts and forces the physical bounce-back
+        // Checks for and triggers special interactions, like a Blue cell near a Red cell.
         private void CheckForReactionsAndKnockback(Vector2Int blueCellPos, Vector2Int playerPos)
         {
             Vector2Int[] adjacentOffsets = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
@@ -155,11 +156,10 @@ namespace ProjectOverload.Core.Commands
 
             if (blastOccurred)
             {
-                // Calculate Knockback
                 Vector2Int knockbackDir = -_direction;
                 Vector2Int spaceBehindPlayer = playerPos + knockbackDir;
 
-                // If the space behind the player is safe, execute the bounce
+                // If the space behind the player is clear, execute the knockback.
                 if (_gridModel.GetCell(spaceBehindPlayer.x, spaceBehindPlayer.y) == CellType.Empty)
                 {
                     SaveState(spaceBehindPlayer); 
@@ -177,6 +177,7 @@ namespace ProjectOverload.Core.Commands
             }
         }
 
+        // Handles the destruction of a Red cell and adjacent destructible walls.
         private void DetonateRedCell(Vector2Int redCellPosition)
         {
             Vector2Int[] blastOffsets = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };

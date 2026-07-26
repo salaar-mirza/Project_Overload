@@ -2,10 +2,12 @@
 
 A 2D cyberpunk-styled, turn-based puzzle game built in Unity, featuring dynamic grid-based mechanics, recursive physics, and a fully deterministic undo system. Designed with clean architecture principles and optimized for Android mobile devices.
 
-![Gameplay Overview](Documentation/Media/Project_Overload.gif)
+<p align="center">
+  <img src="Documentation/Media/Project_Overload.gif" alt="Gameplay Overview" />
+</p>
 
 ### 🎮 Play the Game
-**[Download the Android APK Here](https://drive.google.com/file/d/14yzF127xxlmxPiws7ePj5EQz5a1GuBnP/view?usp=sharing)**  
+**[Download the Android APK Here](https://drive.google.com/file/d/1ee5VuXKGcj2Za-SP2LUcLk4_NWx4S_z3/view?usp=sharing)**  
 *(Note: The game is strictly locked to Landscape orientation for the best mobile experience).*
 
 ---

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectOverload.Core.Data;
 using ProjectOverload.Core.Interfaces;
 using UnityEngine;
@@ -17,6 +18,8 @@ namespace ProjectOverload.Core.Models
         public int Height { get; private set; }
         
         public int[] StarThresholds { get; private set; }
+        
+        public HashSet<Vector2Int> GoalPositions { get; private set; }
 
         // Allocates a new grid based on the provided dimensions.
         public void Initialize(int width, int height)
@@ -24,6 +27,8 @@ namespace ProjectOverload.Core.Models
             Width = width;
             Height = height;
             _grid = new CellType[width, height];
+            
+            GoalPositions = new HashSet<Vector2Int>();
         }
 
         // Validates if the given coordinates fall within the active grid bounds.
@@ -43,6 +48,11 @@ namespace ProjectOverload.Core.Models
             // Loop through all predefined entities and place them on the grid
             foreach (var entity in config.InitialEntities)
             {
+               // If the entity is a Goal, permanently record its coordinate
+                if (entity.Type == CellType.Goal)
+                {
+                    GoalPositions.Add(entity.Position);
+                }
                 SetCell(entity.Position.x, entity.Position.y, entity.Type);
             }
         }

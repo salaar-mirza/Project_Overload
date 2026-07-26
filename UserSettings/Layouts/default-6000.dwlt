@@ -667,7 +667,7 @@ MonoBehaviour:
   m_ShowGizmos: 0
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
-  m_TargetSize: {x: 1920, y: 1080}
+  m_TargetSize: {x: 524.50006, y: 419.25}
   m_TextureFilterMode: 0
   m_TextureHideFlags: 61
   m_RenderIMGUI: 1
@@ -682,10 +682,10 @@ MonoBehaviour:
     m_VRangeLocked: 0
     hZoomLockedByDefault: 0
     vZoomLockedByDefault: 0
-    m_HBaseRangeMin: -768
-    m_HBaseRangeMax: 768
-    m_VBaseRangeMin: -432
-    m_VBaseRangeMax: 432
+    m_HBaseRangeMin: -209.80003
+    m_HBaseRangeMax: 209.80003
+    m_VBaseRangeMin: -167.7
+    m_VBaseRangeMax: 167.7
     m_HAllowExceedBaseRangeMin: 1
     m_HAllowExceedBaseRangeMax: 1
     m_VAllowExceedBaseRangeMin: 1
@@ -703,23 +703,23 @@ MonoBehaviour:
       serializedVersion: 2
       x: 0
       y: 21
-      width: 419.59998
-      height: 339.4
-    m_Scale: {x: 0.27317706, y: 0.27317706}
-    m_Translation: {x: 209.79999, y: 169.7}
+      width: 419.60004
+      height: 335.4
+    m_Scale: {x: 0.99999994, y: 0.99999994}
+    m_Translation: {x: 209.80002, y: 167.7}
     m_MarginLeft: 0
     m_MarginRight: 0
     m_MarginTop: 0
     m_MarginBottom: 0
     m_LastShownAreaInsideMargins:
       serializedVersion: 2
-      x: -768
-      y: -621.2088
-      width: 1536
-      height: 1242.4176
+      x: -209.80003
+      y: -167.70001
+      width: 419.60007
+      height: 335.40002
     m_MinimalGUI: 1
-  m_defaultScale: 0.27317706
-  m_LastWindowPixelSize: {x: 419.59998, y: 360.4}
+  m_defaultScale: 0.99999994
+  m_LastWindowPixelSize: {x: 524.50006, y: 445.5}
   m_ClearInEditMode: 1
   m_NoCameraWarning: 1
   m_LowResolutionForAspectRatios: 00000000000000000000
@@ -1447,7 +1447,7 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 951.43286, y: 541.8324, z: -5.8907375}
+    m_Target: {x: 1053.4951, y: 569.80164, z: 3.0555062}
     speed: 2
     m_Value: {x: 951.43286, y: 541.8324, z: -5.8907375}
   m_RenderMode: 0
@@ -1500,7 +1500,7 @@ MonoBehaviour:
     speed: 2
     m_Value: {x: 0, y: 0, z: 0, w: 1}
   m_Size:
-    m_Target: 589.93896
+    m_Target: 795.8998
     speed: 2
     m_Value: 589.93896
   m_Ortho:
@@ -1685,13 +1685,12 @@ MonoBehaviour:
       m_Data: 57084
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 53958
-    - m_Data: 53960
-    - m_Data: 53962
-    - m_Data: 53964
-    - m_Data: 53966
-    - m_Data: 53968
-    - m_Data: 53970
+    - m_Data: 54194
+    - m_Data: 54196
+    - m_Data: 54198
+    - m_Data: 54200
+    - m_Data: 54202
+    - m_Data: 54204
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1725,13 +1724,12 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 53958
-    - m_Data: 53960
-    - m_Data: 53962
-    - m_Data: 53964
-    - m_Data: 53966
-    - m_Data: 53968
-    - m_Data: 53970
+    - m_Data: 54194
+    - m_Data: 54196
+    - m_Data: 54198
+    - m_Data: 54200
+    - m_Data: 54202
+    - m_Data: 54204
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 

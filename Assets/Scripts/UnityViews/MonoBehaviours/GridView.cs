@@ -65,27 +65,6 @@ namespace ProjectOverload.UnityViews
             }
         }
 
-        // --- Initialization ---
-
-        private void InitializeLookup()
-        {
-            _prefabLookup = new Dictionary<CellType, GameObject>();
-            foreach (var mapping in _prefabMappings)
-            {
-                // Use direct assignment; the last one in the inspector list wins if there are duplicates.
-                _prefabLookup[mapping.Type] = mapping.Prefab;
-            }
-        }
-
-        private void SubscribeToEvents()
-        {
-            _eventBus.Subscribe<CellMovedEvent>(OnCellMoved);
-            _eventBus.Subscribe<GridStateRestoredEvent>(OnGridStateRestored); 
-            _eventBus.Subscribe<CellDestroyedEvent>(OnCellDestroyed);
-            _eventBus.Subscribe<GameStartedEvent>(OnGameStarted);
-            _eventBus.Subscribe<GameResetEvent>(OnGameReset);
-        }
-        
         // --- Event Handlers ---
 
         private void OnGameStarted(GameStartedEvent evt)
@@ -101,11 +80,9 @@ namespace ProjectOverload.UnityViews
             ClearFloor();
         }
         
-        
         private void OnGridStateRestored(GridStateRestoredEvent evt)
         {
-            // To handle a full state restoration (like from an Undo), the simplest strategy is
-            // to destroy all current visuals and respawn them based on the restored model state.
+            // Handles full state restoration (e.g., Undo) by redrawing the board.
             ClearAllEntities();
 
             // Respawn all entities based on the now-restored GridModel state.
@@ -115,20 +92,52 @@ namespace ProjectOverload.UnityViews
             Debug.Log("[GridView] Visuals wiped and redrawn to match restored state.");
         }
 
+        private void OnCellDestroyed(CellDestroyedEvent destroyEvent)
+        {
+            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.Explosion);
+            
+            if (_activeEntities.TryGetValue(destroyEvent.Position, out GameObject entityToDestroy))
+            {
+                _activeEntities.Remove(destroyEvent.Position);
+                
+                // TODO: Trigger a particle effect or animation before destroying.
+                Destroy(entityToDestroy);
+            }
+        }
+
+        // --- Initialization ---
+
+        private void InitializeLookup()
+        {
+            _prefabLookup = new Dictionary<CellType, GameObject>();
+            foreach (var mapping in _prefabMappings)
+            {
+                // Use direct assignment; if types are duplicated in the inspector, the last one wins.
+                _prefabLookup[mapping.Type] = mapping.Prefab;
+            }
+        }
+
+        private void SubscribeToEvents()
+        {
+            _eventBus.Subscribe<CellMovedEvent>(OnCellMoved);
+            _eventBus.Subscribe<GridStateRestoredEvent>(OnGridStateRestored); 
+            _eventBus.Subscribe<CellDestroyedEvent>(OnCellDestroyed);
+            _eventBus.Subscribe<GameStartedEvent>(OnGameStarted);
+            _eventBus.Subscribe<GameResetEvent>(OnGameReset);
+        }
+
         private void OnCellMoved(CellMovedEvent moveEvent)
         {
-            // Trigger the correct SFX based on what entity is moving
             if (moveEvent.MovedCellType == CellType.Player)
             {
                 ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.PlayerMove);
             }
             else if (moveEvent.MovedCellType == CellType.BlueCell || moveEvent.MovedCellType == CellType.RedCell)
             {
-                // The user's "push" clip goes here!
                 ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.CellPush);
             }
             
-            // An entity is moving. Find its GameObject, update its position in our tracking dictionary, and animate it.
+            // Handles entity movement, animation, and state tracking.
             if (_activeEntities.TryGetValue(moveEvent.PreviousPosition, out GameObject entityToMove))
             {
                 _activeEntities.Remove(moveEvent.PreviousPosition);
@@ -155,7 +164,7 @@ namespace ProjectOverload.UnityViews
                     else if (direction == Vector2Int.up) targetAngle = 0f;
                     else if (direction == Vector2Int.down) targetAngle = 180f; // Can also use -180f
 
-                    // Snap rotation immediately so it faces the right way while moving
+                    // Snap rotation immediately to face the direction of movement.
                     entityToMove.transform.rotation = Quaternion.Euler(0, 0, targetAngle);
                 }
                 
@@ -180,8 +189,7 @@ namespace ProjectOverload.UnityViews
                 {
                     Vector3 spawnPos = GetCenteredWorldPosition(x, y, 1f); // Z = 1 so it sits BEHIND dynamic entities (Z = 0)
                     GameObject prefabToSpawn = _standardFloorPrefab;
-
-                    // Use the goal prefab for any tile that is a goal.
+                    
                     if (_gridModel.GetCell(x, y) == CellType.Goal)
                     {
                         prefabToSpawn = _goalFloorPrefab;
@@ -189,7 +197,6 @@ namespace ProjectOverload.UnityViews
 
                     GameObject floorInstance = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity, transform);
                     
-                    // Set a low sorting order to ensure the floor is always rendered behind entities.
                     if (floorInstance.TryGetComponent<SpriteRenderer>(out var sr))
                     {
                         sr.sortingOrder = -5;
@@ -202,7 +209,6 @@ namespace ProjectOverload.UnityViews
         
         private void SpawnInitialGrid()
         {
-            // Populates the scene with GameObjects based on the initial GridModel state.
             for (int x = 0; x < _gridModel.Width; x++)
             {
                 for (int y = 0; y < _gridModel.Height; y++)
@@ -226,7 +232,7 @@ namespace ProjectOverload.UnityViews
                 
                 _activeEntities[gridPosition] = instance;
                 
-                // Tell the camera to follow the player when it spawns
+                // Make the camera follow the player when it spawns.
                 if (type == CellType.Player && _vcam != null)
                 {
                     _vcam.Follow = instance.transform;
@@ -252,20 +258,7 @@ namespace ProjectOverload.UnityViews
             _activeFloorTiles.Clear();
         }
 
-        private void OnCellDestroyed(CellDestroyedEvent destroyEvent)
-        {
-            ServiceLocator.Get<AudioManager>().PlaySFX(SoundType.Explosion);
-            
-            if (_activeEntities.TryGetValue(destroyEvent.Position, out GameObject entityToDestroy))
-            {
-                _activeEntities.Remove(destroyEvent.Position);
-                
-                // TODO: Trigger a particle effect or animation before destroying.
-                Destroy(entityToDestroy);
-            }
-        }
-        
-        // --- Helpers & Camera ---
+        // --- Camera & Coordinate Helpers ---
 
         private Vector3 GetCenteredWorldPosition(int x, int y, float zIndex = 0f)
         {
@@ -280,7 +273,7 @@ namespace ProjectOverload.UnityViews
         {
             if (_cameraBounds != null)
             {
-                // Center the bounding box at the world origin, matching the grid.
+                // Center the bounding box on the grid.
                 _cameraBounds.transform.position = Vector3.zero;
 
                 // Add a small buffer so the camera can move slightly past the edge of the grid.
@@ -298,7 +291,7 @@ namespace ProjectOverload.UnityViews
 
         private Vector3 GridToWorldPosition(Vector2Int gridPos)
         {
-            // Wrapper for GetCenteredWorldPosition to ensure entities are placed correctly.
+            // Helper to get the world position for a grid entity.
             return GetCenteredWorldPosition(gridPos.x, gridPos.y, 0f);
         }
 
